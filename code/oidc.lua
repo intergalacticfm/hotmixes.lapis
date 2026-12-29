@@ -36,27 +36,40 @@ return function()
     redirect_uri = redirect_uri,
     scope = setting("OIDC_SCOPE") or "openid email profile",
     use_pkce = true,
-    session_config = {
-      secret = setting("OIDC_SESSION_SECRET"),
-      cookie = { name = "hotmixes_session" },
-    },
+  }
+
+  -- Session settings are the fourth argument to authenticate, not part of opts.
+  local session_opts = {
+    secret = setting("OIDC_SESSION_SECRET"),
+    cookie_name = "hotmixes_session",
+    cookie_path = "/",
+    cookie_http_only = true,
+    cookie_secure = true,
+    cookie_same_site = "Lax",
   }
 
   local path = ngx.var.uri
   local redirect_path = redirect_uri:match("^[a-z]+://[^/]+(/[^?#]*)") or "/"
   local is_callback = path == redirect_path or path == "/redirect_uri"
-  local has_cookie = (ngx.var.cookie_hotmixes_session ~= nil and ngx.var.cookie_hotmixes_session ~= "")
+  local session_secret = setting("OIDC_SESSION_SECRET")
+  if not session_secret then
+    log(ngx.WARN, "no OIDC_SESSION_SECRET", "sessions cannot be encrypted; every login will fail")
+  end
+  local has_cookie = ngx.var.cookie_hotmixes_session ~= nil and ngx.var.cookie_hotmixes_session ~= ""
+  local incoming = {}
+  for name in tostring(ngx.req.get_headers()["cookie"] or ""):gmatch("([^=;%s]+)=") do incoming[#incoming+1] = name end
 
   log(ngx.NOTICE, "check", "path=" .. path
     .. " host=" .. tostring(ngx.var.http_host)
     .. " scheme=" .. scheme()
     .. " cookie=" .. tostring(has_cookie)
+    .. " cookies=" .. (#incoming > 0 and table.concat(incoming, ",") or "none")
     .. " callback=" .. tostring(is_callback)
     .. " has_code=" .. tostring(ngx.var.arg_code ~= nil)
     .. (ngx.var.arg_error and (" provider_error=" .. tostring(ngx.var.arg_error)
        .. " provider_error_description=" .. tostring(ngx.var.arg_error_description)) or ""))
 
-  local res, err, target_url, session = require("resty.openidc").authenticate(opts)
+  local res, err, target_url, session = require("resty.openidc").authenticate(opts, nil, nil, session_opts)
   if err then
     log(ngx.ERR, "failed", "path=" .. path .. " err=" .. tostring(err))
     ngx.status = ngx.HTTP_UNAUTHORIZED
