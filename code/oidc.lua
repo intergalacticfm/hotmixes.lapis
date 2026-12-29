@@ -26,6 +26,10 @@ return function()
     return
   end
 
+  -- A member's ?pass= token from intergalactic.fm lets a file request through
+  -- (embeds on the website cannot send the session cookie).
+  if require("ifm").check() then return end
+
   local redirect_uri = setting("OIDC_REDIRECT_URI")
     or (scheme() .. "://" .. ngx.var.http_host .. "/redirect_uri")
 
