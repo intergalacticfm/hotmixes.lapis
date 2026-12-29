@@ -91,13 +91,33 @@ return function()
     return
   end
 
-  local user = res.id_token and res.id_token.sub or "?"
-  local email = res.id_token and res.id_token.email or ""
+  -- Claims are in the ID token; the userinfo endpoint may add more.
+  local function claim(k)
+    if res.user and res.user[k] ~= nil then return tostring(res.user[k]) end
+    if res.id_token and res.id_token[k] ~= nil then return tostring(res.id_token[k]) end
+    return ""
+  end
+
+  local user = claim("sub")
+  local username = claim("preferred_username")
+  local email = claim("email")
+  local groups = ""
+  local g = res.user and res.user.groups or (res.id_token and res.id_token.groups)
+  if type(g) == "table" then groups = table.concat(g, ",") end
+
   log(ngx.NOTICE, "authenticated", "path=" .. path .. " sub=" .. user
+    .. " username=" .. username
     .. " email=" .. email
     .. " via_callback=" .. tostring(is_callback)
     .. " redirect_uri=" .. redirect_uri)
 
+  -- Clear anything the client sent under these names before setting our own.
+  for _, h in ipairs({ "X-User", "X-User-Name", "X-User-Email", "X-User-Groups" }) do
+    ngx.req.clear_header(h)
+  end
   ngx.req.set_header("X-User", user)
+  ngx.req.set_header("X-User-Name", username)
   ngx.req.set_header("X-User-Email", email)
+  ngx.req.set_header("X-User-Groups", groups)
+
 end

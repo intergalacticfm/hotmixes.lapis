@@ -54,6 +54,12 @@ else
     }
 end
 
+app:before_filter(function(self)
+  local h = ngx.req.get_headers()
+  self.username = h["x-user-name"] or ""
+  self.user_id = h["x-user"] or ""
+end)
+
 app:get("/", function(self)
     self.titles = page_titles
     return Roothandler(self)
