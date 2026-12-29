@@ -1,4 +1,4 @@
-FROM openresty/openresty:1.27.1.2-4-alpine-fat
+FROM openresty/openresty:1.29.2.5-1-alpine-fat
 
 ENV LAPIS_VERSION=1.16.0
 
@@ -10,6 +10,10 @@ RUN luarocks install luasec
 RUN luarocks install busted
 RUN luarocks install lapis ${LAPIS_VERSION}
 RUN luarocks install moonscript
+RUN luarocks install lua-resty-http
+RUN luarocks install lua-resty-session
+RUN luarocks install lua-resty-jwt
+RUN luarocks install lua-resty-openidc
 
 WORKDIR /srv/lapis
 
