@@ -35,6 +35,7 @@ return function()
     client_secret = setting("OIDC_CLIENT_SECRET"),
     redirect_uri = redirect_uri,
     scope = setting("OIDC_SCOPE") or "openid email profile",
+    use_pkce = true,
     session_config = {
       secret = setting("OIDC_SESSION_SECRET"),
       cookie = { name = "hotmixes_session" },
@@ -42,7 +43,8 @@ return function()
   }
 
   local path = ngx.var.uri
-  local is_callback = path == redirect_uri:match("^[a-z]+://[^/]+(/[^?#]*)") or path == "/redirect_uri"
+  local redirect_path = redirect_uri:match("^[a-z]+://[^/]+(/[^?#]*)") or "/"
+  local is_callback = path == redirect_path or path == "/redirect_uri"
   local has_cookie = (ngx.var.cookie_hotmixes_session ~= nil and ngx.var.cookie_hotmixes_session ~= "")
 
   log(ngx.NOTICE, "check", "path=" .. path
@@ -50,7 +52,9 @@ return function()
     .. " scheme=" .. scheme()
     .. " cookie=" .. tostring(has_cookie)
     .. " callback=" .. tostring(is_callback)
-    .. " has_code=" .. tostring(ngx.var.arg_code ~= nil))
+    .. " has_code=" .. tostring(ngx.var.arg_code ~= nil)
+    .. (ngx.var.arg_error and (" provider_error=" .. tostring(ngx.var.arg_error)
+       .. " provider_error_description=" .. tostring(ngx.var.arg_error_description)) or ""))
 
   local res, err, target_url, session = require("resty.openidc").authenticate(opts)
   if err then
