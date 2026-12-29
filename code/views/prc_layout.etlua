@@ -38,6 +38,9 @@
                         <img src="/static/PRC-Text.png" alt="Panama Racing Club">
                     </div>
                 </a>
+                <% if username and username ~= "" then %>
+                <div class="user">Signed in as <strong><%= username %></strong></div>
+                <% end %>
 
                 <div class="prc-stripes" aria-hidden="true"></div>
 

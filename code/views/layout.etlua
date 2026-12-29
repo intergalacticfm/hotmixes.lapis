@@ -35,10 +35,13 @@
     <body class="body">
     <header class="header">
       <a href="/"><img src="/static/<%= titles['header'] %>" alt="videohotmix logo" class="hotmixlogo"/></a>
+      <% if username and username ~= "" then %>
+      <span class="user">Signed in as <strong><%= username %></strong></span>
+      <% end %>
     </header>
         <h1 class="h1">Tons Of Mix - Downloads & Streams (right click + Save link as... for downloads)<br>
             <%= titles.name %><br>
-            Sharing <%= total[0] %> files</h1>
+            Sharing <%= total[0] %> files
 
         <% content_for("inner") %>
 

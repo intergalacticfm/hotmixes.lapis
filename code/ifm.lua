@@ -112,6 +112,9 @@ function _M.check()
   ngx.req.set_uri_args(args)
 
   log("allowed", "path=" .. ngx.var.uri .. " member=" .. who)
+  for _, h in ipairs({ "X-User", "X-User-Name", "X-User-Email", "X-User-Groups", "X-Archive-Member" }) do
+    ngx.req.clear_header(h)
+  end
   ngx.req.set_header("X-User", who)
   ngx.req.set_header("X-Archive-Member", who)
   return true
