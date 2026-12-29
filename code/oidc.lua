@@ -15,9 +15,16 @@ local function scheme()
   return ngx.var.scheme
 end
 
+local function log(level, event, detail)
+  ngx.log(level, "oidc ", event, detail and (" " .. detail) or "")
+end
+
 return function()
   local discovery = setting("OIDC_DISCOVERY")
-  if not discovery then return end   -- auth disabled (local development)
+  if not discovery then
+    log(ngx.NOTICE, "disabled", "no OIDC_DISCOVERY set")
+    return
+  end
 
   local redirect_uri = setting("OIDC_REDIRECT_URI")
     or (scheme() .. "://" .. ngx.var.http_host .. "/redirect_uri")
@@ -34,15 +41,42 @@ return function()
     },
   }
 
-  local res, err = require("resty.openidc").authenticate(opts)
+  local path = ngx.var.uri
+  local is_callback = path == redirect_uri:match("^[a-z]+://[^/]+(/[^?#]*)") or path == "/redirect_uri"
+  local has_cookie = (ngx.var.cookie_hotmixes_session ~= nil and ngx.var.cookie_hotmixes_session ~= "")
+
+  log(ngx.NOTICE, "check", "path=" .. path
+    .. " host=" .. tostring(ngx.var.http_host)
+    .. " scheme=" .. scheme()
+    .. " cookie=" .. tostring(has_cookie)
+    .. " callback=" .. tostring(is_callback)
+    .. " has_code=" .. tostring(ngx.var.arg_code ~= nil))
+
+  local res, err, target_url, session = require("resty.openidc").authenticate(opts)
   if err then
-    ngx.log(ngx.ERR, "openidc: ", tostring(err))
+    log(ngx.ERR, "failed", "path=" .. path .. " err=" .. tostring(err))
     ngx.status = ngx.HTTP_UNAUTHORIZED
     ngx.header["Content-Type"] = "text/plain"
     ngx.print("Unauthorized")
     return ngx.exit(ngx.HTTP_UNAUTHORIZED)
   end
 
-  ngx.req.set_header("X-User", res.id_token.sub or "")
-  ngx.req.set_header("X-User-Email", res.id_token.email or "")
+  if not res then
+    -- authenticate did not return a token. Normally it has already sent a 302
+    -- to the provider (ngx.redirect exits this request, so we rarely get here).
+    log(ngx.NOTICE, "no token", "path=" .. path
+      .. " status=" .. tostring(ngx.status)
+      .. " redirect_uri=" .. redirect_uri)
+    return
+  end
+
+  local user = res.id_token and res.id_token.sub or "?"
+  local email = res.id_token and res.id_token.email or ""
+  log(ngx.NOTICE, "authenticated", "path=" .. path .. " sub=" .. user
+    .. " email=" .. email
+    .. " via_callback=" .. tostring(is_callback)
+    .. " redirect_uri=" .. redirect_uri)
+
+  ngx.req.set_header("X-User", user)
+  ngx.req.set_header("X-User-Email", email)
 end
