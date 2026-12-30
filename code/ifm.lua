@@ -91,8 +91,12 @@ function _M.check()
   local pass = ngx.var.arg_pass
   if not pass then return false end
 
-  if not ngx.var.uri:find("^/data/") then
-    log("refused", "pass on a path outside /data/")
+  -- /data/ is the archive files; *.json is the read-only content API
+  -- that intergalactic.fm uses to discover them.
+  local uri = ngx.var.uri
+  local allowed = uri:find("^/data/") or uri:find("%.json$")
+  if not allowed then
+    log("refused", "pass on a path outside /data/ and *.json")
     ngx.status = ngx.HTTP_FORBIDDEN
     ngx.print("Forbidden")
     ngx.exit(ngx.HTTP_FORBIDDEN)
