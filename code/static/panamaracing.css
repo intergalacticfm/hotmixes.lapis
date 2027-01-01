@@ -67,6 +67,22 @@ body {
     grid-column: 1 / span 2;
 }
 
+.user {
+    grid-column: 2;
+    justify-self: end;
+    align-self: start;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 0.9rem;
+    color: var(--ifm-grey);
+    white-space: nowrap;
+    padding-top: 0.25rem;
+}
+
+.user strong {
+    color: var(--ifm-red);
+    font-weight: 600;
+}
+
 
 .prc-stripes {
     width: 100%;
@@ -312,6 +328,12 @@ img {
     .prc-stripes,
     .header-title {
         grid-column: 1 / -1;
+    }
+
+    .user {
+        grid-column: 1 / -1;
+        justify-self: start;
+        padding-top: 0;
     }
 
     .header-title,

@@ -120,6 +120,23 @@
     max-height: 185px;
 }
 
+.user
+{
+    font-family: ArcadeFont;
+    font-size: 14px;
+    line-height: 1.4em;
+    color: var(--ifm-grey);
+    text-align: right;
+    padding: 6px 16px 4px 0;
+    white-space: nowrap;
+}
+
+.user strong
+{
+    color: var(--ifm-red);
+    font-weight: normal;
+}
+
 .footer
 {
     width: 100%;

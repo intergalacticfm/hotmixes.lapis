@@ -1,6 +1,13 @@
 services:
   videohotmix:
     build: .
+    environment:
+      OIDC_DISCOVERY: ${OIDC_DISCOVERY:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      OIDC_SCOPE: ${OIDC_SCOPE:-}
+      OIDC_SESSION_SECRET: ${OIDC_SESSION_SECRET:-}
     networks:
       - web
     volumes:
